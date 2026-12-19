@@ -1,5 +1,6 @@
 use sqlx::MySqlConnection;
 use time::Date;
+use uuid::Uuid;
 
 use crate::Result;
 use crate::types::*;
@@ -56,5 +57,10 @@ pub async fn create_registration(e: &mut MySqlConnection, event_id: &EventId<'_>
         sqlx::query_file!("sql/events/registrations/04_finish.sql", "automatic_approval").execute(&mut *e).await?;
         sqlx::query_file!("sql/events/registrations/05_approve.sql").execute(e).await?;
     }
+    Ok(())
+}
+
+pub async fn remove_registration_queue_entry(e: &mut MySqlConnection, registration_id: &Uuid, status: u64) -> Result<()> {
+    sqlx::query_file!("sql/registration_queue/remove.sql", registration_id, status).execute(e).await?;
     Ok(())
 }
