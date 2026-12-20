@@ -17,6 +17,22 @@ pub trait TryQuery<T>: Sized {
         E: 'e + Executor<'e, Database = MySql>;
 }
 
+pub struct RegistrationQueue {
+    idcache: Vec<Uuid>,
+    entries: Vec<(usize, u64)>,
+}
+
+impl<'a> IntoIterator for &'a RegistrationQueue {
+    type Item = (RegistrationId<'a>, u64);
+    type IntoIter = Box<dyn Iterator<Item = Self::Item> + 'a>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        Box::new(self.entries.iter().map(move |entry|
+            (RegistrationId(self.idcache.get(entry.0).expect("idcache lookup")), entry.1)
+        ))
+    }
+}
+
 pub struct RegistrationId<'s>(&'s Uuid);
 
 impl<'s> Deref for RegistrationId<'s> {
