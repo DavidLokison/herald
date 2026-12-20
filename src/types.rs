@@ -17,6 +17,15 @@ pub trait TryQuery<T>: Sized {
         E: 'e + Executor<'e, Database = MySql>;
 }
 
+pub struct RegistrationId<'s>(&'s Uuid);
+
+impl<'s> Deref for RegistrationId<'s> {
+    type Target = Uuid;
+    fn deref(&self) -> &'s Self::Target {
+        self.0
+    }
+}
+
 pub struct EventId<'s>(&'s Uuid);
 
 impl<'s> Deref for EventId<'s> {
