@@ -22,6 +22,30 @@ pub struct RegistrationQueue {
     entries: Vec<(usize, u64)>,
 }
 
+impl RegistrationQueue {
+    pub async fn fetch<'e, E>(e: E) -> Result<Self, Error>
+    where
+        E: 'e + Executor<'e, Database = MySql>
+    {
+        struct Entry {
+            id: Uuid,
+            status: u64,
+        }
+        let data = sqlx::query_file_as!(Entry, "sql/registration_queue/fetch.sql").fetch_all(e).await?;
+        let mut res = Self {
+            idcache: Vec::new(),
+            entries: Vec::new(),
+        };
+        for entry in data {
+            if !res.idcache.iter().any(|id| *id == entry.id) {
+                res.idcache.push(entry.id);
+            }
+            res.entries.push((res.idcache.iter().position(|id| *id == entry.id).unwrap(), entry.status));
+        }
+        Ok(res)
+    }
+}
+
 impl<'a> IntoIterator for &'a RegistrationQueue {
     type Item = (RegistrationId<'a>, u64);
     type IntoIter = Box<dyn Iterator<Item = Self::Item> + 'a>;
