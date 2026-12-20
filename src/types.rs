@@ -17,6 +17,55 @@ pub trait TryQuery<T>: Sized {
         E: 'e + Executor<'e, Database = MySql>;
 }
 
+pub struct RegistrationQueue {
+    idcache: Vec<Uuid>,
+    entries: Vec<(usize, u64)>,
+}
+
+impl RegistrationQueue {
+    pub async fn fetch<'e, E>(e: E) -> Result<Self, Error>
+    where
+        E: 'e + Executor<'e, Database = MySql>
+    {
+        struct Entry {
+            id: Uuid,
+            status: u64,
+        }
+        let data = sqlx::query_file_as!(Entry, "sql/registration_queue/fetch.sql").fetch_all(e).await?;
+        let mut res = Self {
+            idcache: Vec::new(),
+            entries: Vec::new(),
+        };
+        for entry in data {
+            if !res.idcache.iter().any(|id| *id == entry.id) {
+                res.idcache.push(entry.id);
+            }
+            res.entries.push((res.idcache.iter().position(|id| *id == entry.id).unwrap(), entry.status));
+        }
+        Ok(res)
+    }
+}
+
+impl<'a> IntoIterator for &'a RegistrationQueue {
+    type Item = (RegistrationId<'a>, u64);
+    type IntoIter = Box<dyn Iterator<Item = Self::Item> + 'a>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        Box::new(self.entries.iter().map(move |entry|
+            (RegistrationId(self.idcache.get(entry.0).expect("idcache lookup")), entry.1)
+        ))
+    }
+}
+
+pub struct RegistrationId<'s>(&'s Uuid);
+
+impl<'s> Deref for RegistrationId<'s> {
+    type Target = Uuid;
+    fn deref(&self) -> &'s Self::Target {
+        self.0
+    }
+}
+
 pub struct EventId<'s>(&'s Uuid);
 
 impl<'s> Deref for EventId<'s> {
