@@ -8,8 +8,8 @@ use crate::common::TestSuite;
 #[tokio::test]
 async fn get_open_events_succeeds() {
     let suite = TestSuite::spawn().await;
-    suite.sql_server.create_open_event().await;
-    let response = reqwest::get(suite.path("/events/open").await).await.unwrap();
+    suite.db.create_open_event().await;
+    let response = reqwest::get(suite.http.path("/events/open")).await.unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::OK);
     let response_text = response.text().await.unwrap();
     println!("{}", &response_text);
@@ -31,7 +31,7 @@ async fn get_open_events_succeeds() {
 #[tokio::test]
 async fn get_open_events_empty_array() {
     let suite = TestSuite::spawn().await;
-    let response = reqwest::get(suite.path("/events/open").await).await.unwrap();
+    let response = reqwest::get(suite.http.path("/events/open")).await.unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::OK);
     let response_text = response.text().await.unwrap();
     println!("{}", &response_text);
@@ -45,8 +45,8 @@ async fn get_open_events_empty_array() {
 #[tokio::test]
 async fn registration_preview_succeeds() {
     let suite = TestSuite::spawn().await;
-    suite.sql_server.create_open_event().await;
-    let response = reqwest::get(suite.path("/events/open").await).await.unwrap();
+    suite.db.create_open_event().await;
+    let response = reqwest::get(suite.http.path("/events/open")).await.unwrap();
     let response_text = response.text().await.unwrap();
     println!("{}", &response_text);
     let response_payload: Value = from_str(&response_text).unwrap();
@@ -56,7 +56,7 @@ async fn registration_preview_succeeds() {
         .get("id").unwrap()
         .as_str().unwrap();
     let preview_query = format!("/events/{}/registrations/preview?birthdays=1974-05-19&birthdays=1975-08-31", event_id);
-    let response = reqwest::get(suite.path(&preview_query).await).await.unwrap();
+    let response = reqwest::get(suite.http.path(&preview_query)).await.unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::OK);
     let response_text = response.text().await.unwrap();
     println!("{}", &response_text);

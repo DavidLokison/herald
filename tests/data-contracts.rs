@@ -11,7 +11,7 @@ async fn contracts_do_serialize() -> Result<(), Box<dyn std::error::Error>> {
     server.create_club_information_stub().await;
     server.create_pseudo_registration().await;
     server.approve_single_registration().await;
-    let pool = sqlx::MySqlPool::connect(&server.url().await).await?;
+    let pool = sqlx::MySqlPool::connect(&server.url()).await?;
     let id: Uuid = sqlx::query_scalar!("SELECT registrations.registration_id AS `registration_id: _` FROM registrations").fetch_one(&pool).await?;
     let contract_order_confirmation = Contract::fetch("order_confirmation", &pool, id).await?;
     let contract_payment_information = Contract::fetch("payment_information", &pool, id).await?;
@@ -28,7 +28,7 @@ async fn order_confirmation_contract() -> Result<(), Box<dyn std::error::Error>>
     let server = SqlServerContainer::spawn().await;
     server.create_club_information_stub().await;
     server.create_pseudo_registration().await;
-    let pool = sqlx::MySqlPool::connect(&server.url().await).await?;
+    let pool = sqlx::MySqlPool::connect(&server.url()).await?;
     let id: Uuid = sqlx::query_scalar!("SELECT registrations.registration_id AS `registration_id: _` FROM registrations").fetch_one(&pool).await?;
     let contract = Contract::fetch("order_confirmation", &pool, id).await?;
     pool.close().await;
@@ -56,7 +56,7 @@ async fn payment_information_valid() -> Result<(), Box<dyn std::error::Error>> {
     server.create_club_information_stub().await;
     server.create_pseudo_registration().await;
     server.approve_single_registration().await;
-    let pool = sqlx::MySqlPool::connect(&server.url().await).await?;
+    let pool = sqlx::MySqlPool::connect(&server.url()).await?;
     let id: Uuid = sqlx::query_scalar!("SELECT registrations.registration_id AS `registration_id: _` FROM registrations").fetch_one(&pool).await?;
     let contract = Contract::fetch("payment_information", &pool, id).await?;
     pool.close().await;
@@ -72,7 +72,7 @@ async fn payment_confirmation_valid() -> Result<(), Box<dyn std::error::Error>> 
     server.create_club_information_stub().await;
     server.create_pseudo_registration().await;
     server.approve_single_registration().await;
-    let pool = sqlx::MySqlPool::connect(&server.url().await).await?;
+    let pool = sqlx::MySqlPool::connect(&server.url()).await?;
     let id: Uuid = sqlx::query_scalar!("SELECT registrations.registration_id AS `registration_id: _` FROM registrations").fetch_one(&pool).await?;
     let contract = Contract::fetch("payment_confirmation", &pool, id).await?;
     pool.close().await;

@@ -15,7 +15,7 @@ struct Error {
 #[tokio::test]
 async fn success_endpoint_has_data() {
     let suite = TestSuite::spawn().await;
-    let response = reqwest::get(suite.path("/events/open").await)
+    let response = reqwest::get(suite.http.path("/events/open"))
         .await
         .expect("Rocket should be responsive by now");
     assert_eq!(response.status(), reqwest::StatusCode::OK);
@@ -33,7 +33,7 @@ async fn success_endpoint_has_data() {
 #[tokio::test]
 async fn missing_endpoint_returns_404() {
     let suite = TestSuite::spawn().await;
-    let response = reqwest::get(suite.path("/evnets/oops/typo").await).await.unwrap();
+    let response = reqwest::get(suite.http.path("/evnets/oops/typo")).await.unwrap();
     assert_eq!(response.status(), reqwest::StatusCode::NOT_FOUND);
     assert_eq!(response.headers().get(reqwest::header::CONTENT_TYPE).unwrap(), "application/json");
     let text = response.text().await.unwrap();

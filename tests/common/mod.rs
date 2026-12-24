@@ -31,13 +31,9 @@ impl ServerContainer {
             port: port,
         }
     }
-
-    pub fn port(&self) -> u16 {
-        self.port
-    }
 }
 
-pub struct SqlServerContainer(ContainerAsync<GenericImage>);
+pub struct SqlServerContainer(ServerContainer);
 
 impl SqlServerContainer {
     pub async fn spawn() -> Self {
@@ -48,19 +44,20 @@ impl SqlServerContainer {
             .start()
             .await
             .unwrap();
-        Self(sql_server)
+        let port = sql_server.get_host_port_ipv4(3306).await.unwrap();
+        Self(ServerContainer::new(sql_server, port))
     }
 
-    pub async fn url(&self) -> String {
-        format!("mysql://root@localhost:{}/herald", self.port().await)
+    pub fn url(&self) -> String {
+        format!("mysql://root@localhost:{}/herald", self.port())
+    }
+
+    pub fn port(&self) -> u16 {
+        self.0.port
     }
     
-    async fn port(&self) -> u16 {
-        self.0.get_host_port_ipv4(3306).await.expect("test suite sql runner should expose port 3306")
-    }
-
     async fn exec(&self, c: ExecCommand) {
-        let mut result = self.0.exec(c)
+        let mut result = self.0.container.exec(c)
             .await.unwrap();
         assert_eq!(result.exit_code().await.unwrap().unwrap(), 0);
         let mut buf = String::new();
@@ -88,14 +85,10 @@ impl SqlServerContainer {
     }
 }
 
-pub struct TestSuite {
-    pub sql_server: SqlServerContainer,
-    rocket: ContainerAsync<GenericImage>,
-}
+pub struct RocketServerContainer(ServerContainer);
 
-impl TestSuite {
-    pub async fn spawn() -> Self {
-        let sql_server = SqlServerContainer::spawn().await;
+impl RocketServerContainer {
+    pub async fn spawn(db_port: u16) -> Self {
         let rocket = GenericBuildableImage::new("localhost/herald/rocket", "latest")
             .with_dockerfile_string(
                 r#"FROM debian:stable-slim
@@ -108,22 +101,36 @@ impl TestSuite {
             .unwrap()
             .with_exposed_port(8000.tcp())
             .with_wait_for(WaitFor::message_on_stdout("Rocket has launched from http://0.0.0.0:8000"))
-            .with_env_var("DATABASE_URL", format!("mysql://root@host.containers.internal:{}/herald", sql_server.port().await))
+            .with_env_var("DATABASE_URL", format!("mysql://root@host.containers.internal:{}/herald", db_port))
             .with_env_var("ROCKET_ADDRESS", "0.0.0.0")
             .start()
             .await
             .unwrap();
+        let port = rocket.get_host_port_ipv4(8000).await.unwrap();
+        Self(ServerContainer::new(rocket, port))
+    }
+
+    pub fn path(&self, path: &str) -> String {
+        format!("http://localhost:{}{}", self.port(), path)
+    }
+
+    pub fn port(&self) -> u16 {
+        self.0.port
+    }
+}
+
+pub struct TestSuite {
+    pub db: SqlServerContainer,
+    pub http: RocketServerContainer,
+}
+
+impl TestSuite {
+    pub async fn spawn() -> Self {
+        let db = SqlServerContainer::spawn().await;
+        let http = RocketServerContainer::spawn(db.port()).await;
         TestSuite {
-            sql_server: sql_server,
-            rocket: rocket,
+            db: db,
+            http: http,
         }
-    }
-
-    pub async fn path(&self, path: &str) -> String {
-        format!("http://localhost:{}{}", self.port().await, path)
-    }
-
-    async fn port(&self) -> u16 {
-        self.rocket.get_host_port_ipv4(8000).await.expect("test suite rocket runner should expose port 8000")
     }
 }
