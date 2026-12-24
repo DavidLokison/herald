@@ -2,6 +2,8 @@
 
 use std::thread;
 use std::time::Duration;
+use rocket::serde::json::{from_str, Value};
+use rocket::serde::json::serde_json::Map;
 use testcontainers::{
     ContainerAsync,
     GenericImage,
@@ -132,5 +134,21 @@ impl TestSuite {
             db: db,
             http: http,
         }
+    }
+
+    pub async fn get(&self, path: &str) -> Value {
+        let response = reqwest::get(self.http.path(path)).await.unwrap();
+        assert_eq!(response.status(), reqwest::StatusCode::OK);
+        assert_eq!(response.headers().get(reqwest::header::CONTENT_TYPE).unwrap(), "application/json");
+        let response_text = response.text().await;
+        assert!(response_text.is_ok());
+        let response_text = response_text.unwrap();
+        let response_payload: Result<Value, _> = from_str(&response_text);
+        assert!(response_payload.is_ok());
+        let response_payload = response_payload.unwrap();
+        assert!(response_payload.is_object());
+        let response_object = response_payload.as_object().unwrap();
+        assert!(response_object.contains_key("data"));
+        response_object.get("data").unwrap().clone()
     }
 }
