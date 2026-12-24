@@ -19,6 +19,24 @@ use testcontainers::{
 };
 use tokio::io::AsyncReadExt;
 
+pub struct ServerContainer {
+    container: ContainerAsync<GenericImage>,
+    port: u16,
+}
+
+impl ServerContainer {
+    pub fn new(container: ContainerAsync<GenericImage>, port: u16) -> Self {
+        Self {
+            container: container,
+            port: port,
+        }
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+}
+
 pub struct SqlServerContainer(ContainerAsync<GenericImage>);
 
 impl SqlServerContainer {
